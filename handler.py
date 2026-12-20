@@ -16,7 +16,7 @@ def recieve(conn, buffer):
                   
                  
 
-                  if len(buffer) > max_buffer: #
+                  if len(buffer) > max_buffer: 
                         return (None, b"")
                   
                   chunk = conn.recv(1024)

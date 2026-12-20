@@ -1,34 +1,73 @@
+# Mini-Redis (Python)
 
-Mini-Redis (Python)
+A multi-threaded, in-memory Redis clone built from scratch in Python using raw TCP sockets—zero external libraries required.
 
-this is a multi-threaded in-memory (ram) Redis clone built from scratch in Python using TCP sockets.
+---
 
-Features
+## Key Features
 
-• Multi-Threaded TCP Server: Handles concurrent clients on 127.0.0.1:6370 with bounded 65536 bit buffering.
-• Thread-Safe Storage: it uses threading.RLock across all reads, writes, and background tasks.
-• Dual Key Expiration: Combines on-access lazy expiration with a background daemon janitor thread (1.5s interval).
-• AOF Persistence: Logs commands to append.aof and replays them on startup using EXPIREAT timestamps.
-• Strings & Lists: Supports key-value storage, atomic counters, TTL inspection, and list queues with type safety.
+* **Multi-Threaded TCP Server:** Handles concurrent client connections on `127.0.0.1:6370` using daemon worker threads and a bounded `64 KB` (`65,536` bytes) newline buffer to prevent partial-read and sticky-packet issues.
+* **Thread-Safe Storage Engine:** Protects all reads, writes, and background workers with `threading.RLock` inside an encapsulated `Store` class.
+* **Dual Key Expiration:** Combines on-access **lazy expiration** with a background **active expiration** janitor thread (`1.5s` interval) to prevent memory leaks.
+* **Append-Only File (AOF) Persistence:** Logs mutating commands to `append.aof` with `flush()` + `os.fsync()` durability and replays state on startup using absolute `EXPIREAT` Unix timestamps.
+* **Strings, Counters & Lists:** Supports key-value storage, atomic integer increments, TTL inspection, and double-ended list queues with type safety.
 
-Supported Commands
+---
 
-• Strings & Keys: PING, SET, GET, DEL, EXISTS, INCR
-• Expiration: EXPIRE, EXPIREAT, TTL
-• Lists: LPUSH, RPUSH, LPOP, RPOP, LRANGE
+## Supported Commands
 
-Quick Start
+| Category | Commands |
+| :--- | :--- |
+| **Strings & Keys** | `PING`, `SET`, `GET`, `DEL`, `EXISTS`, `INCR` |
+| **Key Expiration** | `EXPIRE`, `EXPIREAT`, `TTL` |
+| **List Operations** | `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LRANGE` |
 
-1. Start the server:bash
-python network.py
-Use code with caution.
-2. Connect the CLI client (in a second terminal):bash
-python test.py
-Use code with caution.
+---
 
-Project Files
+## Quick Start
 
-• network.py — TCP server loop, startup AOF replay, and background expiration worker
-• handler.py — Buffered socket reader, command executor, and AOF loader
-• storage.py — Thread-safe Store class, expiration logic, and AOF writer
-• test.py — Interactive CLI client
+1. **Start the server:**
+   ```bash
+   python network.py
+   ```
+
+2. **Connect the interactive CLI client (in a second terminal):**
+   ```bash
+   python test.py
+   ```
+
+### Example Session
+```text
+mini-redis> SET user:101 Alice
+OK
+mini-redis> EXPIRE user:101 30
+OK
+mini-redis> TTL user:101
+28
+mini-redis> INCR views
+1
+mini-redis> RPUSH tasks "build resp parser"
+1
+mini-redis> LRANGE tasks 0 -1
+['build resp parser']
+```
+
+---
+
+## Architecture & Project Files
+
+```text
+├── network.py   # TCP socket server loop, startup AOF replay, and background expiration daemon
+├── handler.py   # Bounded socket reader, command parser/executor, and AOF replay loader
+├── storage.py   # Thread-safe Store class, lazy/active expiration, and fsync AOF writer
+└── test.py      # Interactive TCP CLI client
+```
+
+---
+
+## Roadmap
+* [x] Multi-threaded TCP server & bounded `64 KB` stream framing
+* [x] Atomic `INCR`, `TTL`, and dual lazy/active expiration
+* [x] List data structure (`LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LRANGE`)
+* [x] Durable Append-Only File (`append.aof`) persistence with `EXPIREAT` replay
+* [ ] RESP (Redis Serialization Protocol) support for `redis-cli` and `redis-py`
