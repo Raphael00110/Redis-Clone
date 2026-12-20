@@ -1,0 +1,4 @@
+append.aof
+storage.json
+__pycache_/
+*.pyc
